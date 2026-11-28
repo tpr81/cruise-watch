@@ -1,0 +1,8 @@
+{
+  "minScore": 70,
+  "intervalMinutes": 30,
+  "items": [
+    { "q": "linux mint 22", "category": 6, "label": "distro nova" },
+    { "q": "elden ring", "category": 4, "label": "elden ring" }
+  ]
+}

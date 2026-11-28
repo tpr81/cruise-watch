@@ -1,0 +1,15 @@
+{
+  "name": "cruise-watch",
+  "version": "0.1.0",
+  "description": "Vigia uma wishlist na API local do the-pirate-cruise e manda alerta no Telegram quando aparece resultado com score alto. Zero dependências, Node 18+.",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "start": "node watch.js",
+    "once": "node watch.js --once"
+  },
+  "license": "MIT"
+}
