@@ -29,6 +29,7 @@ function loadEnv(path) {
 const env = { ...loadEnv(join(here, '.env')), ...process.env };
 
 const CRUISE_API = (env.CRUISE_API || 'http://127.0.0.1:3000').replace(/\/+$/, '');
+const TG_API = (env.TELEGRAM_API_BASE || 'https://api.telegram.org').replace(/\/+$/, '');
 const BOT_TOKEN = env.TELEGRAM_BOT_TOKEN;
 const CHAT_ID = env.TELEGRAM_CHAT_ID;
 const WISHLIST_PATH = env.WISHLIST_PATH || join(here, 'wishlist.json');
@@ -60,7 +61,7 @@ async function search(q, category) {
 }
 
 async function sendTelegram(text) {
-  const res = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
+  const res = await fetch(`${TG_API}/bot${BOT_TOKEN}/sendMessage`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ chat_id: CHAT_ID, text }),
@@ -82,6 +83,16 @@ function formatSize(bytes) {
   return `${n.toFixed(1)} ${units[i]}`;
 }
 
+// O cruise devolve o score em result.trust.score (com level e signals)
+function trustOf(r) {
+  const t = r.trust || {};
+  return {
+    score: t.score ?? r.score ?? r.confidence ?? 0,
+    level: t.level || '',
+    signals: Array.isArray(t.signals) ? t.signals : [],
+  };
+}
+
 async function checkOnce() {
   let novos = 0;
   for (const item of wishlist.items || []) {
@@ -93,18 +104,22 @@ async function checkOnce() {
       continue;
     }
     for (const r of results) {
-      const score = r.score ?? r.confidence ?? 0;
+      const { score, level, signals } = trustOf(r);
       const key = r.infoHash || r.name;
       if (!key || state.alerted[key]) continue;
       if (score < minScore) continue;
       state.alerted[key] = new Date().toISOString();
       novos++;
       const label = item.label ? ` — ${item.label}` : '';
+      const sig = signals.slice(0, 3)
+        .map((s) => `${s.points > 0 ? '+' : ''}${s.points} ${s.label}`)
+        .join(' · ');
       const text = [
         `🎯 Novo na wishlist${label}`,
         '',
         r.name,
-        `Score: ${score} | seeders: ${r.seeders ?? '?'} | tamanho: ${formatSize(r.size)}`,
+        `Score: ${score}${level ? ` (${level})` : ''} | seeders: ${r.seeders ?? '?'} | tamanho: ${formatSize(r.size)}`,
+        sig ? `Sinais: ${sig}` : '',
         magnetOf(r),
       ].filter(Boolean).join('\n');
       try {

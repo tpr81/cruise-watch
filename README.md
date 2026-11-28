@@ -8,7 +8,7 @@ Roda na mesma máquina (ou na mesma rede) do cruise.
 
 1. Você define os termos pra vigiar em `wishlist.json` (cada um com `q`, `category` opcional e `label`).
 2. O watcher consulta `${CRUISE_API}/api/search?q=...` a cada intervalo.
-3. Resultados novos com `score >= minScore` viram alerta no Telegram (com o link magnet).
+3. Resultados novos com `trust.score >= minScore` viram alerta no Telegram (com o link magnet e os sinais do score).
 4. O que já foi alertado fica em `state.json` pra não spammar.
 
 ## Pré-requisitos
@@ -44,6 +44,26 @@ npm run once
 # */30 * * * * cd /caminho/do/cruise-watch && node watch.js --once >> watch.log 2>&1
 ```
 
+### Testar sem mandar mensagem de verdade
+
+Aponte `TELEGRAM_API_BASE` no `.env` pra um servidor local que responda `{"ok":true}` (qualquer mock HTTP serve) e rode `npm run once`: o watcher consulta o cruise de verdade e grava o alerta no `state.json`, só não entrega no Telegram real.
+
+```bash
+# mock rapidinho — salve como tg_mock.py, rode com "python3 tg_mock.py &" e use:
+# TELEGRAM_API_BASE=http://127.0.0.1:9999 npm run once
+# --- tg_mock.py ---
+# from http.server import BaseHTTPRequestHandler, HTTPServer
+# class H(BaseHTTPRequestHandler):
+#   def do_POST(self):
+#     self.rfile.read(int(self.headers.get('Content-Length', 0)))
+#     self.send_response(200)
+#     self.send_header('Content-Type', 'application/json')
+#     self.end_headers()
+#     self.wfile.write(b'{"ok":true}')
+# HTTPServer(('127.0.0.1', 9999), H).serve_forever()
+# ------------------
+```
+
 ## Configuração (.env)
 
 | Variável | Default | Pra que serve |
@@ -53,6 +73,7 @@ npm run once
 | `TELEGRAM_CHAT_ID` | — | Seu chat ID (descobre com @userinfobot) |
 | `WISHLIST_PATH` | `./wishlist.json` | Caminho da wishlist |
 | `STATE_PATH` | `./state.json` | Onde guarda o que já foi alertado |
+| `TELEGRAM_API_BASE` | `https://api.telegram.org` | Só pra teste (mock local) ou Bot API server próprio |
 
 ## wishlist.json
 
