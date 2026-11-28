@@ -1,0 +1,7 @@
+# Segredos e arquivos locais — nunca commitar
+.env
+wishlist.json
+state.json
+
+node_modules/
+*.log
